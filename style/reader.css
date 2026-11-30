@@ -4,11 +4,12 @@
   background: radial-gradient(circle at top left, #0b0f1d, #070a12, #04060b);
   min-height: 100vh;
   color: #eaeef9;
-  font-family: 'Merriweather', serif;
-  padding: 50px 20px;
+  font-family: 'Merriweather', Georgia, 'Times New Roman', serif;
+  padding: 32px 16px;
   display: flex;
   justify-content: center;
   align-items: flex-start;
+  box-sizing: border-box;
 }
 
 .reader-content {
@@ -16,12 +17,13 @@
   backdrop-filter: blur(10px);
   border: 1px solid rgba(0, 183, 255, 0.2);
   border-radius: 16px;
-  max-width: 850px;
+  max-width: 760px;
   width: 100%;
-  padding: 40px 50px;
+  padding: 32px 40px;
   box-shadow: 0 0 25px rgba(0, 183, 255, 0.1);
-  line-height: 1.8;
-  transition: all 0.3s ease;
+  line-height: 1.7;
+  transition: box-shadow 0.3s ease;
+  box-sizing: border-box;
 }
 
 .reader-content:hover {
@@ -30,20 +32,92 @@
 
 /* 🧭 Título del capítulo */
 .reader-title {
-  font-size: 2rem;
+  font-size: 1.9rem;
+  line-height: 1.3;
   color: #00b7ff;
   text-align: center;
-  margin-bottom: 30px;
+  margin: 0 0 24px;
   text-shadow: 0 0 20px rgba(0, 183, 255, 0.4);
 }
 
 /* 📜 Texto principal */
 .reader-text {
   font-size: 1.1rem;
-  text-align: justify;
   color: #e4ecfa;
-  margin-bottom: 40px;
-  white-space: pre-line;
+  margin-bottom: 32px;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+/* Bloques generados por ChapterContent */
+.chapter-body .cb-p {
+  margin: 0 0 0.85em;
+  text-align: left;
+}
+
+/* Diálogos: barra sutil a la izquierda para distinguirlos de la narración */
+.chapter-body .cb-dialogue {
+  color: #f4f8ff;
+  padding-left: 0.75em;
+  border-left: 2px solid rgba(0, 183, 255, 0.35);
+}
+
+.chapter-body .cb-dialogue + .cb-dialogue {
+  margin-top: -0.35em; /* intercambio de diálogo más compacto */
+}
+
+.chapter-body .cb-heading {
+  font-size: 1.2em;
+  line-height: 1.35;
+  color: #7dd3fc;
+  margin: 1.4em 0 0.7em;
+}
+
+.chapter-body .cb-heading:first-child {
+  margin-top: 0;
+}
+
+.chapter-body .cb-quote {
+  margin: 0 0 0.85em;
+  padding: 0.5em 0.9em;
+  background: rgba(0, 183, 255, 0.07);
+  border-left: 3px solid rgba(0, 183, 255, 0.6);
+  border-radius: 0 8px 8px 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 0.95em;
+}
+
+/* Cambio de escena: separación moderada, conserva el símbolo original */
+.chapter-body .cb-scene-break {
+  margin: 1.6em 0;
+  text-align: center;
+  color: rgba(0, 183, 255, 0.7);
+  letter-spacing: 0.4em;
+  user-select: none;
+}
+
+.chapter-body strong {
+  color: #ffffff;
+}
+
+@media (max-width: 640px) {
+  .reader-container {
+    padding: 12px 8px;
+  }
+
+  .reader-content {
+    padding: 20px 16px;
+    border-radius: 12px;
+  }
+
+  .reader-title {
+    font-size: 1.45rem;
+    margin-bottom: 18px;
+  }
+
+  .reader-text {
+    font-size: 1.05rem;
+  }
 }
 
 /* 🔘 Navegación entre capítulos */

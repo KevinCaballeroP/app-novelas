@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import ChapterContent from "@/componets/ChapterContent";
 import "@/style/reader.css";
 
 export default function Reader({ params }) {
@@ -38,7 +39,9 @@ export default function Reader({ params }) {
 
         {/* 📖 Contenido del capítulo */}
         <h1 className="reader-title">{chapter.title}</h1>
-        <p className="reader-text">{chapter.content}</p>
+        <article className="reader-text">
+          <ChapterContent content={chapter.content} />
+        </article>
 
         {/* 🔄 Navegación entre capítulos */}
         <div className="reader-navigation">
