@@ -1,4 +1,5 @@
 import Groq from "groq-sdk";
+import { withAuth } from "@/lib/auth/guard";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/lib/mongodb";
 
@@ -19,7 +20,7 @@ export const runtime = "nodejs";
 
 const client = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
-export async function POST(req) {
+async function handlePost(req) {
   try {
     await connectToDB();
 
@@ -265,3 +266,6 @@ Do not change the scene.
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
+
+// Solo usuarios con sesión: la lógica de la ruta no cambia.
+export const POST = withAuth(handlePost);

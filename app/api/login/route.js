@@ -1,27 +1,8 @@
-import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
-import { connectToDB } from "@/lib/mongodb";
-import User from "@/models/User";
+// POST /api/login — inicio de sesión con cookie HttpOnly.
+// Pública, pero con comprobación de origen, validación y límite de intentos.
+import { createLoginHandler } from "@/lib/auth/handlers";
+import { getAuthDeps } from "@/lib/auth/guard";
 
-export async function POST(req) {
-  await connectToDB();
-  const { username, password } = await req.json();
+export const runtime = "nodejs";
 
-  const user = await User.findOne({ username });
-  if (!user) {
-    return NextResponse.json(
-      { error: "Usuario o contraseña incorrectos" },
-      { status: 400 }
-    );
-  }
-
-  const valid = await bcrypt.compare(password, user.password);
-  if (!valid) {
-    return NextResponse.json(
-      { error: "Usuario o contraseña incorrectos" },
-      { status: 400 }
-    );
-  }
-
-  return NextResponse.json({ message: "Login ok", username });
-}
+export const POST = createLoginHandler(async () => getAuthDeps());

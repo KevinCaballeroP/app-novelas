@@ -1,5 +1,7 @@
 import { connectToDB } from "@/lib/mongodb";
 import { Novel } from "@/models/Novel";
+import User from "@/models/User";
+import { withPublicAuthor } from "@/lib/authorNames";
 import { isValidNovelId, chapterLabel } from "@/lib/novelQueries";
 import { chapterHref } from "@/lib/readerNav";
 import Link from "next/link";
@@ -23,6 +25,9 @@ export default async function NovelPage({ params }) {
 novel = JSON.parse(JSON.stringify(novel));
   if (!novel) return <div className="novel-error">❌ Novela no encontrada</div>;
 
+  // Nunca se muestra el usuario de acceso; solo el nombre público, si existe.
+  novel = await withPublicAuthor(User, novel);
+
   return (
     <div className="novel-container">
       {/* 🔙 Botón de volver al inicio */}
@@ -43,7 +48,7 @@ novel = JSON.parse(JSON.stringify(novel));
         )}
         <div className="novel-info">
           <h1 className="novel-title">{novel.title}</h1>
-          <p className="novel-author">Por {novel.author}</p>
+          {novel.authorName && <p className="novel-author">Por {novel.authorName}</p>}
           <p className="novel-description">{novel.description}</p>
           {novel.genres?.length > 0 && (
             <div className="novel-genres">

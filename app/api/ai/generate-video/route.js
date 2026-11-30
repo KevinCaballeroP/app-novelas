@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { fetchMediaToFile } from "@/lib/safeMedia";
+import { withAuth } from "@/lib/auth/guard";
 import { v2 as cloudinary } from "cloudinary";
 import fs from "fs";
 import path from "path";
@@ -25,59 +27,11 @@ function getFfprobePath(ffmpegPath) {
   return process.env.FFPROBE_PATH || "ffprobe";
 }
 
-async function downloadFile(url, outputPath) {
-  if (!url) {
-    throw new Error("El archivo está vacío");
-  }
-
-  if (url.startsWith("data:")) {
-    const base64Data = url.split(",")[1];
-    fs.writeFileSync(outputPath, Buffer.from(base64Data, "base64"));
-    return;
-  }
-
-  let lastError = null;
-
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 20000);
-
-      const res = await fetch(url, {
-        signal: controller.signal,
-        cache: "no-store",
-      });
-
-      clearTimeout(timeout);
-
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status} al descargar archivo`);
-      }
-
-      const arrayBuffer = await res.arrayBuffer();
-
-      fs.writeFileSync(
-        outputPath,
-        Buffer.from(arrayBuffer)
-      );
-
-      return;
-    } catch (error) {
-      lastError = error;
-
-      console.error(
-        `❌ Intento ${attempt} falló descargando archivo:`,
-        url,
-        error.message
-      );
-    }
-  }
-
-  throw new Error(
-    `No se pudo descargar archivo después de 3 intentos: ${url}. ${
-      lastError?.message || ""
-    }`
-  );
+// Descarga con lista de orígenes permitidos (ver lib/safeMedia.js):
+// imágenes y vídeos de la petición → solo Cloudinary propio o data: limitados;
+// audio de FastAPI → solo AI_SERVER_URL/static/. Protege contra SSRF.
+async function downloadFile(url, outputPath, { policy = "user", kind = "image" } = {}) {
+  return fetchMediaToFile(url, outputPath, { policy, kind });
 }
 
 function cleanText(text = "") {
@@ -1309,7 +1263,8 @@ async function buildSharedPanelAssets(
 
     await downloadFile(
       imageUrl,
-      imagePath
+      imagePath,
+      { policy: "user", kind: "image" }
     );
 
     let manualVideoPath = "";
@@ -1325,7 +1280,8 @@ async function buildSharedPanelAssets(
 
       await downloadFile(
         panel.manualVideoUrl,
-        manualVideoPath
+        manualVideoPath,
+        { policy: "user", kind: "video" }
       );
     }
 
@@ -1410,7 +1366,7 @@ async function buildSharedPanelAssets(
         panelAudioUrl
       );
 
-      await downloadFile(panelAudioUrl, voicePath);
+      await downloadFile(panelAudioUrl, voicePath, { policy: "ai-server", kind: "audio" });
 
       realAudioDuration = getAudioDuration(
         ffmpegPath,
@@ -2958,7 +2914,7 @@ async function generateSingleFormatVideo({
   };
 }
 
-export async function POST(
+async function handlePost(
   req
 ) {
   try {
@@ -3188,3 +3144,6 @@ export async function POST(
     );
   }
 }
+
+// Solo usuarios con sesión: la lógica de la ruta no cambia.
+export const POST = withAuth(handlePost);

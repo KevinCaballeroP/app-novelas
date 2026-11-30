@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import { withAuth } from "@/lib/auth/guard";
 import { connectToDB } from "@/lib/mongodb";
 import { generateSinglePanelImage } from "@/app/api/ai/generate-manga/route";
 
 export const runtime = "nodejs";
 
-export async function POST(req) {
+async function handlePost(req) {
   try {
     await connectToDB();
 
@@ -50,3 +51,6 @@ export async function POST(req) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
+
+// Solo usuarios con sesión: la lógica de la ruta no cambia.
+export const POST = withAuth(handlePost);

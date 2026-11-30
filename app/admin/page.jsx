@@ -3,11 +3,37 @@
 import { useState, useEffect, useMemo } from "react";
 import "../../style/AdminPage.css";
 
+// fetch para la API propia: si la sesión caducó (401) vuelve al login.
+async function authFetch(input, init) {
+  const res = await fetch(input, init);
+  if (res.status === 401) {
+    alert("Tu sesión ha caducado o no es válida. Vuelve a iniciar sesión.");
+    window.location.href = "/login";
+  }
+  return res;
+}
+
+async function errorMessage(res, fallback) {
+  const data = await res.json().catch(() => null);
+  if (!data?.error) return fallback;
+  if (!data.details?.length) return data.error;
+  return [data.error + ":", ...data.details.map((d) => "- " + d)].join("\n");
+}
+
 export default function AdminPage() {
   const [tab, setTab] = useState("novels");
 
   const [novels, setNovels] = useState([]);
   const [mangas, setMangas] = useState([]);
+
+  // Cuenta de la sesión (validada en el servidor)
+  const [account, setAccount] = useState(null);
+  const [displayNameDraft, setDisplayNameDraft] = useState("");
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  // Versión de la novela abierta, para no sobrescribir cambios ajenos (409)
+  const [novelVersion, setNovelVersion] = useState(null);
+  const [originalChapterCount, setOriginalChapterCount] = useState(0);
 
   const [selectedId, setSelectedId] = useState("");
   const [title, setTitle] = useState("");
@@ -62,17 +88,39 @@ export default function AdminPage() {
   // -------------------------------------------------
   // LOAD DATA
   // -------------------------------------------------
+  // El servidor devuelve solo el contenido del usuario de la sesión.
   const loadData = async () => {
-    const currentUser = sessionStorage.getItem("adminUser");
+    const res = await authFetch("/api/admin/content", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
 
-    const resNovels = await fetch("/api/novels");
-    const resMangas = await fetch("/api/mangas");
+    setNovels(data.novels || []);
+    setMangas(data.mangas || []);
+    setAccount(data.user || null);
+    setDisplayNameDraft(data.user?.displayName || "");
+  };
 
-    const novelsData = await resNovels.json();
-    const mangasData = await resMangas.json();
+  const saveProfile = async () => {
+    setSavingProfile(true);
+    try {
+      const res = await authFetch("/api/auth/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName: displayNameDraft.trim() || null }),
+      });
+      if (!res.ok) return alert(await errorMessage(res, "No se pudo guardar el nombre público"));
+      const data = await res.json();
+      setAccount((a) => ({ ...a, displayName: data.displayName }));
+      setDisplayNameDraft(data.displayName || "");
+      alert("Nombre público guardado");
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
-    setNovels(novelsData.filter((n) => !n.author || n.author === currentUser));
-    setMangas(mangasData.filter((m) => !m.author || m.author === currentUser));
+  const logout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    window.location.href = "/login";
   };
 
   useEffect(() => {
@@ -92,7 +140,7 @@ export default function AdminPage() {
       const formData = new FormData();
       formData.append("file", file);
 
-      const res = await fetch("/api/upload", {
+      const res = await authFetch("/api/upload", {
         method: "POST",
         body: formData,
       });
@@ -246,6 +294,8 @@ export default function AdminPage() {
     setCover(item?.cover || item?.coverUrl || "");
 
     if (type === "novels") {
+      setNovelVersion(item?.updatedAt ?? null);
+      setOriginalChapterCount(item?.chapters?.length || 0);
       setChapters(
         item?.chapters?.length ? item.chapters : [{ title: "", content: "" }]
       );
@@ -281,6 +331,8 @@ export default function AdminPage() {
   // -------------------------------------------------
   const resetForm = () => {
     setSelectedId("");
+    setNovelVersion(null);
+    setOriginalChapterCount(0);
     setTitle("");
     setDescription("");
     setCover("");
@@ -308,12 +360,10 @@ export default function AdminPage() {
   const saveNovel = async (e) => {
     e.preventDefault();
 
-    const currentUser = sessionStorage.getItem("adminUser");
-
+    // El autor lo fija el servidor a partir de la sesión.
     const payload = {
       title,
       description,
-      author: currentUser,
       cover,
       chapters,
       genres: genresText
@@ -322,10 +372,22 @@ export default function AdminPage() {
         .filter((g) => g.length > 0),
     };
 
+    if (selectedId) {
+      payload.expectedUpdatedAt = novelVersion;
+      const removed = originalChapterCount - chapters.length;
+      if (removed > 0) {
+        const ok = confirm(
+          `Este guardado eliminará ${removed} capítulo(s) de la novela de forma definitiva. ¿Continuar?`
+        );
+        if (!ok) return;
+        payload.confirmChapterRemoval = true;
+      }
+    }
+
     const url = selectedId ? `/api/novels/${selectedId}` : "/api/novels";
     const method = selectedId ? "PUT" : "POST";
 
-    const res = await fetch(url, {
+    const res = await authFetch(url, {
       method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -335,8 +397,8 @@ export default function AdminPage() {
       alert("Novela guardada");
       resetForm();
       loadData();
-    } else {
-      alert("Error al guardar");
+    } else if (res.status !== 401) {
+      alert(await errorMessage(res, "Error al guardar"));
     }
   };
 
@@ -345,8 +407,6 @@ export default function AdminPage() {
   // -------------------------------------------------
   const saveManga = async (e) => {
     e.preventDefault();
-
-    const currentUser = sessionStorage.getItem("adminUser");
 
     const normalizedChapters = mangaChapters.map((chapter, chapterIndex) => ({
       chapterNumber: chapter.chapterNumber || chapterIndex + 1,
@@ -363,14 +423,13 @@ export default function AdminPage() {
     const payload = {
       title,
       coverUrl: cover,
-      author: currentUser,
       chapters: normalizedChapters,
     };
 
     const url = selectedId ? `/api/mangas/${selectedId}` : "/api/mangas";
     const method = selectedId ? "PUT" : "POST";
 
-    const res = await fetch(url, {
+    const res = await authFetch(url, {
       method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -396,7 +455,7 @@ export default function AdminPage() {
 
     const endpoint = tab === "novels" ? "/api/novels" : "/api/mangas";
 
-    const res = await fetch(`${endpoint}/${selectedId}`, {
+    const res = await authFetch(`${endpoint}/${selectedId}`, {
       method: "DELETE",
     });
 
@@ -404,6 +463,8 @@ export default function AdminPage() {
       alert("Eliminado correctamente");
       resetForm();
       loadData();
+    } else if (res.status !== 401) {
+      alert(await errorMessage(res, "No se pudo eliminar"));
     }
   };
 
@@ -444,7 +505,7 @@ export default function AdminPage() {
     try {
       const current = chaptersCopy[chapterIndex];
 
-      const res = await fetch("/api/manga/storyboard", {
+      const res = await authFetch("/api/manga/storyboard", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -508,7 +569,7 @@ export default function AdminPage() {
       const chapterNumber =
         currentChapter?.chapterNumber || selectedChapterIndex + 1;
 
-      const res = await fetch("/api/manga/generate-panel-image", {
+      const res = await authFetch("/api/manga/generate-panel-image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -575,7 +636,7 @@ export default function AdminPage() {
       const formData = new FormData();
       formData.append("file", uploadedFile);
 
-      const res = await fetch("/api/upload", {
+      const res = await authFetch("/api/upload", {
         method: "POST",
         body: formData,
       });
@@ -631,7 +692,7 @@ export default function AdminPage() {
       const formData = new FormData();
       formData.append("file", uploadedFile);
 
-      const res = await fetch("/api/upload-video", {
+      const res = await authFetch("/api/upload-video", {
         method: "POST",
         body: formData,
       });
@@ -801,7 +862,7 @@ export default function AdminPage() {
   // GENERATE CHAPTER AI (novels)
   // -------------------------------------------------
   const generateChapterAI = async () => {
-    const res = await fetch("/api/ai/generate-chapter", {
+    const res = await authFetch("/api/ai/generate-chapter", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -852,7 +913,7 @@ export default function AdminPage() {
     setGeneratedVideos({ tiktok: "", shorts: "", youtube: "" });
 
     try {
-      const res = await fetch("/api/ai/generate-video", {
+      const res = await authFetch("/api/ai/generate-video", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -998,6 +1059,31 @@ export default function AdminPage() {
       >
         ⬅ Inicio
       </button>
+
+      {account && (
+        <div className="admin-session-bar">
+          <span>
+            Sesión: <strong>{account.username}</strong>
+          </span>
+          <label>
+            Nombre público de autor{" "}
+            <input
+              type="text"
+              value={displayNameDraft}
+              onChange={(e) => setDisplayNameDraft(e.target.value)}
+              placeholder="Cómo te verán los lectores"
+              maxLength={80}
+              className="admin-input"
+            />
+          </label>
+          <button type="button" className="admin-button" onClick={saveProfile} disabled={savingProfile}>
+            Guardar nombre
+          </button>
+          <button type="button" className="admin-button" onClick={logout}>
+            Cerrar sesión
+          </button>
+        </div>
+      )}
 
       <div className="tab-buttons">
         <button

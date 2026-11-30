@@ -179,3 +179,6 @@ next-env.d.ts
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 >>>>>>> 0d7728fd3de928d52299015fa993f9d1253b1c6c
+
+# Plantilla sin valores (sí se versiona)
+!.env.example

@@ -9,7 +9,12 @@
     "start": "next start",
     "lint": "next lint",
     "test": "node --test \"tests/**/*.test.js\"",
-    "test:smoke": "node scripts/smoke-reader.mjs"
+    "test:smoke": "node scripts/smoke-reader.mjs",
+    "test:smoke-auth": "node scripts/smoke-auth.mjs",
+    "dev:test": "node scripts/dev-test-server.mjs",
+    "test:integration": "node scripts/integration-auth.mjs",
+    "accounts": "node scripts/accounts.mjs",
+    "migrate:auth": "node scripts/migrations/2026-11-auth-collections.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

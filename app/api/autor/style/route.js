@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
+import { withAuth } from "@/lib/auth/guard";
 import { connectToDB as connectDB } from "@/lib/mongodb";
 import AuthorStyle from "@/models/AuthorStyle";
 export const runtime = "nodejs";
 
-export async function POST(req) {
+async function handlePost(req) {
     try{
         await connectDB();
         const { novelId } = await req.json();
@@ -18,3 +19,6 @@ export async function POST(req) {
         return NextResponse.json({ error: err.message }, { status: 500 });
     }
 }
+
+// Solo usuarios con sesión: la lógica de la ruta no cambia.
+export const POST = withAuth(handlePost);

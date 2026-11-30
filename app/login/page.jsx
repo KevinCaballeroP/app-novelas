@@ -1,55 +1,64 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import "../../style/AdminLogin.css";
 
+// El registro público está cerrado: las cuentas se crean con el
+// procedimiento administrativo descrito en docs/seguridad.md.
 export default function AdminLogin() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [isRegister, setIsRegister] = useState(false);
+  const [sending, setSending] = useState(false);
   const router = useRouter();
 
+  // Si ya hay sesión válida, ir directamente al panel.
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => {
+        if (!cancelled && r.ok) router.replace("/admin");
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
   const handleSubmit = async (e) => {
-  e.preventDefault();
-  setError("");
+    e.preventDefault();
+    if (sending) return;
+    setError("");
+    setSending(true);
 
-  const url = isRegister ? "/api/register" : "/api/login";
-  
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, password }),
-  });
+    try {
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json().catch(() => ({}));
 
-  const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "No se pudo iniciar sesión");
+        return;
+      }
 
-  if (!res.ok) {
-    setError(data.error);
-    return;
-  }
-
-  if (isRegister) {
-    alert("Usuario registrado. Ahora inicia sesión.");
-    setIsRegister(false);
-    return;
-  }
-
-  // Login OK
-  sessionStorage.setItem("adminAuth", "true");
-  sessionStorage.setItem("adminUser", data.username);
-
-  router.push("/admin");
-};
-
+      // La sesión vive en una cookie HttpOnly que fija el servidor.
+      setPassword("");
+      router.replace("/admin");
+    } catch {
+      setError("No se pudo conectar con el servidor");
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <main className="login-container">
       <div className="login-card">
-        <h1 className="login-title">
-          {isRegister ? "Registro de Administrador" : "Login Administrador"}
-        </h1>
+        <h1 className="login-title">Login Administrador</h1>
 
         <form onSubmit={handleSubmit} className="login-form">
           <input
@@ -58,6 +67,7 @@ export default function AdminLogin() {
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             className="login-input"
+            autoComplete="username"
             required
           />
           <input
@@ -66,26 +76,15 @@ export default function AdminLogin() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="login-input"
+            autoComplete="current-password"
             required
           />
-          <button type="submit" className="login-button">
-            {isRegister ? "Registrar" : "Entrar"}
+          <button type="submit" className="login-button" disabled={sending}>
+            {sending ? "Entrando…" : "Entrar"}
           </button>
         </form>
 
-        {error && <p className="login-error">{error}</p>}
-
-        <p
-          className="login-toggle"
-          onClick={() => {
-            setIsRegister(!isRegister);
-            setError("");
-          }}
-        >
-          {isRegister
-            ? "¿Ya tienes cuenta? Inicia sesión"
-            : "¿No tienes cuenta? Regístrate aquí"}
-        </p>
+        {error && <p className="login-error" role="alert">{error}</p>}
       </div>
     </main>
   );

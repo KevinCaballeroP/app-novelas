@@ -1,4 +1,5 @@
 import Groq from "groq-sdk";
+import { withAuth } from "@/lib/auth/guard";
 import { NextResponse } from "next/server";
 import { connectToDB as connectDB } from "@/lib/mongodb";
 import AuthorStyle from "@/models/AuthorStyle";
@@ -9,7 +10,7 @@ const client = new Groq({
     apiKey: process.env.GROQ_API_KEY 
 });
 
-export async function POST(req) {
+async function handlePost(req) {
     try{
         await connectToDB();
         const { novelId, chapters = [], metadata = {}, imageUrl } = await req.json();
@@ -84,3 +85,6 @@ ${samples.join("\n\n---\n\n")}
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
+
+// Solo usuarios con sesión: la lógica de la ruta no cambia.
+export const POST = withAuth(handlePost);

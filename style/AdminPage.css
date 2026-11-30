@@ -374,3 +374,34 @@ h2, h3, h4 {
   display: block;
 }
 
+
+/* Barra de sesión (cuenta, nombre público, cerrar sesión) */
+.admin-session-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 14px 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(0, 183, 255, 0.35);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 0.95rem;
+}
+.admin-session-bar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.admin-session-bar .admin-input {
+  min-width: 200px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid #444;
+  background: #111;
+  color: #eee;
+}
+.admin-session-bar .admin-button {
+  margin: 0;
+}

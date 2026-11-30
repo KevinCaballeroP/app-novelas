@@ -1,4 +1,5 @@
 import Groq from "groq-sdk";
+import { withAuth } from "@/lib/auth/guard";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/lib/mongodb";
 import { v2 as cloudinary } from "cloudinary";
@@ -2856,7 +2857,7 @@ ${safePrompt}
   }
 }
 
-export async function POST(req) {
+async function handlePost(req) {
   try {
     await connectToDB();
 
@@ -5265,3 +5266,6 @@ payload.sceneFocus = sceneFocus || "auto";
     renderMeta,
   };
 }
+
+// Solo usuarios con sesión: la lógica de la ruta no cambia.
+export const POST = withAuth(handlePost);

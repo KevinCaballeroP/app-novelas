@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { fetchMediaToFile } from "@/lib/safeMedia";
+import { withAuth } from "@/lib/auth/guard";
 import { v2 as cloudinary } from "cloudinary";
 import fs from "fs";
 import path from "path";
@@ -33,21 +35,15 @@ function buildNarration(pages = []) {
 // =========================
 // 📥 DESCARGAR ARCHIVO
 // =========================
+// Solo se aceptan audios del servidor FastAPI configurado (AI_SERVER_URL/static/).
 async function downloadFile(url, outputPath) {
-  const res = await fetch(url);
-
-  if (!res.ok) {
-    throw new Error(`No se pudo descargar: ${url}`);
-  }
-
-  const buffer = Buffer.from(await res.arrayBuffer());
-  fs.writeFileSync(outputPath, buffer);
+  return fetchMediaToFile(url, outputPath, { policy: "ai-server", kind: "audio" });
 }
 
 // =========================
 // 🎤 GENERAR VOZ
 // =========================
-export async function POST(req) {
+async function handlePost(req) {
   try {
     const { title, pages = [] } = await req.json();
 
@@ -126,3 +122,6 @@ export async function POST(req) {
     );
   }
 }
+
+// Solo usuarios con sesión: la lógica de la ruta no cambia.
+export const POST = withAuth(handlePost);

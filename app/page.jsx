@@ -157,7 +157,7 @@ export default function HomePage() {
 ) : null}
 
                 <h3>{manga.title}</h3>
-                <p>{manga.author}</p>
+                {manga.authorName && <p>{manga.authorName}</p>}
               </div>
             </Link>
           ))}

@@ -1,27 +1,11 @@
-import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
-import { connectToDB } from "@/lib/mongodb";
-import User from "@/models/User";
+// POST /api/register — registro público CERRADO.
+// Las cuentas nuevas se crean con el procedimiento administrativo
+// `node scripts/accounts.mjs create <usuario>` (ver docs/seguridad.md).
+import { jsonError, newRequestId } from "@/lib/httpErrors";
+import { requestInfo } from "@/lib/auth/request";
 
 export async function POST(req) {
-  await connectToDB();
-  const { username, password } = await req.json();
-
-  // evitar duplicados
-  const exists = await User.findOne({ username });
-  if (exists) {
-    return NextResponse.json(
-      { error: "El usuario ya existe" },
-      { status: 400 }
-    );
-  }
-
-  const hashedPass = await bcrypt.hash(password, 10);
-
-  await User.create({
-    username,
-    password: hashedPass,
-  });
-
-  return NextResponse.json({ message: "Usuario registrado" });
+  const requestId = newRequestId();
+  console.info(`[security] ${JSON.stringify({ type: "register_blocked", ...requestInfo(req), ip: undefined, requestId })}`);
+  return jsonError(403, "El registro público está desactivado.", { code: "REGISTRATION_CLOSED", requestId });
 }

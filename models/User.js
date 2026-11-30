@@ -9,7 +9,14 @@ const UserSchema = new mongoose.Schema({
   password: {
     type: String,
     required: true,
-  }
+  },
+  // Nombre público de autor (opcional). Si falta, no se muestra ningún autor:
+  // el usuario de acceso nunca se publica.
+  displayName: {
+    type: String,
+    trim: true,
+    maxlength: 80,
+  },
 });
 
 // Evita recompilar el modelo en Hot Reload

@@ -1,4 +1,5 @@
 import { v2 as cloudinary } from "cloudinary";
+import { withAuth } from "@/lib/auth/guard";
 import { NextResponse } from "next/server";
 
 cloudinary.config({
@@ -7,7 +8,7 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-export async function POST(request) {
+async function handlePost(request) {
   try {
     const data = await request.formData();
     const file = data.get("file");
@@ -17,6 +18,15 @@ export async function POST(request) {
         { error: "No se recibió ningún archivo" },
         { status: 400 }
       );
+    }
+
+    // Solo imágenes de los tipos permitidos y con tamaño máximo.
+    const ALLOWED_TYPES = ["image/jpeg","image/png","image/webp","image/gif"];
+    if (typeof file === "string" || !ALLOWED_TYPES.includes(file.type)) {
+      return NextResponse.json({ error: "Tipo de archivo no permitido" }, { status: 400 });
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      return NextResponse.json({ error: "El archivo supera 15 MB" }, { status: 413 });
     }
 
     // Convierte el archivo a base64 (para enviarlo a Cloudinary)
@@ -39,3 +49,6 @@ export async function POST(request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+
+// Solo usuarios con sesión: la lógica de la ruta no cambia.
+export const POST = withAuth(handlePost);

@@ -7,7 +7,7 @@ export default function MangaCard({ manga }) {
         alt="Manga Cover"
       />
       <h3>{manga.title}</h3>
-      <p>{manga.author ? manga.author.name : "Desconocido"}</p>
+      <p>{manga.authorName || "Desconocido"}</p>
     </div>
   );
 }

@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+import { withAuth } from "@/lib/auth/guard";
 
 export const runtime = "nodejs";
 
-export async function POST(req) {
+async function handlePost(req) {
   try {
     const { title, description, videoUrl } = await req.json();
 
@@ -25,3 +26,6 @@ export async function POST(req) {
     );
   }
 }
+
+// Solo usuarios con sesión: la lógica de la ruta no cambia.
+export const POST = withAuth(handlePost);
