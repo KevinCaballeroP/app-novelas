@@ -362,3 +362,21 @@ describe("archivo de demostración con problemas reales", () => {
     assert.ok(!r.issues.some((i) => i.code === "W_SHORT"), "sin falsos avisos de capítulo corto");
   });
 });
+
+describe("comentario final de ChatGPT tras el separador", () => {
+  test("no se importa como texto del último capítulo y se avisa", () => {
+    const md = "Aquí tienes la temporada:\n\n**Capítulo 1 — A**\n\nTexto uno.\n\n---\n\n**Capítulo 2 — B**\n\nTexto dos.\n\n**CONTINUARÁ...**\n\n---\n\n¿Quieres que prepare también el resumen de la temporada para continuar en un nuevo chat?\n";
+    const r = analyzeImportFile(md, { fileName: "x.md" });
+    assert.equal(r.chapters[1].content, "Texto dos.\n\n**CONTINUARÁ...**");
+    assert.ok(r.issues.some((i) => i.code === "W_STRAY_TEXT" && /resumen de la temporada/.test(i.message)));
+  });
+  test("si la pregunta NO va tras un separador, se queda en el texto y se avisa como relleno", () => {
+    const r = analyzeImportFile("## Capítulo 1\nTexto.\n¿Te gustaría que escriba el siguiente capítulo?\n", { fileName: "x.md" });
+    assert.ok(r.chapters[0].content.includes("¿Te gustaría"));
+    assert.ok(r.issues.some((i) => i.code === "W_FILLER"));
+  });
+  test("una pregunta narrativa tras un separador de escena NO se aparta", () => {
+    const r = analyzeImportFile("## Capítulo 1\nTexto.\n\n---\n\n¿Quieres que te cuente un secreto? —dijo Liria.\n", { fileName: "x.md" });
+    assert.ok(r.chapters[0].content.includes("un secreto"));
+  });
+});

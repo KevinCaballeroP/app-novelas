@@ -47,6 +47,12 @@
 >
 > **Las importaciones reales solo deben hacerse después de desplegar esta versión.**
 
+**Vista previa de Vercel aislada.** En vista previa (`VERCEL_ENV=preview`) la app solo usa `MONGODB_URI_PREVIEW`:
+- si falta, o si apunta a la misma base que `MONGODB_URI`, no se conecta (`lib/dbTarget.js`);
+- así, una vista previa nunca escribe en producción, aunque `MONGODB_URI` esté compartida entre entornos.
+
+**Prueba en seco con un archivo real**, en la base de pruebas: `node scripts/dry-run-import.mjs <archivo> --existing 20`. Crea una novela ficticia con los 20 primeros capítulos del archivo, importa el resto, comprueba duplicados, borradores, publicación, lectura, navegación y guardado del admin, y lo borra todo al terminar.
+
 **Pasos recomendados:**
 
 1. **Prueba en seco, sin tocar producción.** Con la base de pruebas (`docs/base-de-pruebas.md`):
