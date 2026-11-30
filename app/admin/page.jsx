@@ -120,27 +120,46 @@ export default function AdminPage() {
 
   // Publica borradores sin perder los cambios sin guardar del formulario:
   // actualiza el estado local y la versión de la novela con la respuesta.
-  const publishDrafts = async (ids) => {
+  const publishDrafts = (ids) => changeChapterStatus(ids, "published");
+  const hideChapters = (ids) => changeChapterStatus(ids, "draft");
+
+  const changeChapterStatus = async (ids, target) => {
     if (!selectedId || !ids.length) return;
-    if (!confirm(`¿Publicar ${ids.length} capítulo(s)? Serán visibles para los lectores.`)) return;
-    const res = await authFetch(`/api/admin/novels/${selectedId}/publish`, {
+    const publish = target === "published";
+    const question = publish
+      ? `¿Publicar ${ids.length} capítulo(s)? Serán visibles para los lectores.`
+      : `¿Ocultar ${ids.length} capítulo(s)? Dejarán de verse en la web, pero conservan su texto y su posición: las URL de los demás capítulos no cambian. Podrás volver a publicarlos.`;
+    if (!confirm(question)) return;
+    const res = await authFetch(`/api/admin/novels/${selectedId}/${publish ? "publish" : "hide"}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chapterIds: ids }),
     });
     if (!res.ok) {
-      if (res.status !== 401) alert(await errorMessage(res, "No se pudo publicar"));
+      if (res.status !== 401) alert(await errorMessage(res, publish ? "No se pudo publicar" : "No se pudo ocultar"));
       return;
     }
     const data = await res.json();
     const set = new Set(ids);
-    const mark = (list) => list.map((c) => (set.has(String(c._id)) ? { ...c, status: "published" } : c));
+    const mark = (list) => list.map((c) => (set.has(String(c._id)) ? { ...c, status: target } : c));
     setChapters((prev) => mark(prev));
     setNovels((prev) =>
       prev.map((n) => (n._id === selectedId ? { ...n, updatedAt: data.updatedAt, chapters: mark(n.chapters || []) } : n))
     );
     if (data.updatedAt) setNovelVersion(data.updatedAt);
-    alert(`Publicados: ${data.published}`);
+    alert(publish ? `Publicados: ${data.published}` : `Ocultados: ${data.hidden}`);
+  };
+
+  // Quitar SOLO el último capítulo (los intermedios no se pueden quitar: cambiaría sus URL).
+  const removeLastChapter = () => {
+    if (!chapters.length) return;
+    const last = chapters[chapters.length - 1];
+    const name = (last.title || "").trim() || `Capítulo en la posición ${chapters.length}`;
+    const published = last._id && last.status !== "draft";
+    const msg = published
+      ? `¿Quitar el último capítulo «${name}»?\n\nEstá PUBLICADO: al guardar, su URL dejará de funcionar y quien lo estuviera leyendo perderá su posición. Si solo quieres retirarlo de la web, usa «Ocultar».`
+      : `¿Quitar el último capítulo «${name}»? Se eliminará al guardar.`;
+    if (confirm(msg)) setChapters(chapters.slice(0, -1));
   };
 
   const logout = async () => {
@@ -1240,7 +1259,12 @@ export default function AdminPage() {
                       </button>
                     </>
                   ) : (
-                    <span className="chapter-badge published">✅ Publicado</span>
+                    <>
+                      <span className="chapter-badge published">✅ Publicado</span>
+                      <button type="button" className="chapter-hide" onClick={() => hideChapters([String(ch._id)])}>
+                        Ocultar
+                      </button>
+                    </>
                   )}
                   {ch.importedAt && <span className="chapter-pos">Importado</span>}
                 </div>
@@ -1280,9 +1304,10 @@ export default function AdminPage() {
               <button
                 className="admin-button"
                 type="button"
-                onClick={() => setChapters(chapters.slice(0, -1))}
+                onClick={removeLastChapter}
+                disabled={!chapters.length}
               >
-                - Quitar
+                − Quitar último capítulo
               </button>
 
               <button

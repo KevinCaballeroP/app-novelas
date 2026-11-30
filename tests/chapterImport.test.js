@@ -184,3 +184,58 @@ describe("applyImport: rechazos antes de escribir", () => {
     assert.equal(s.writes(), 0);
   });
 });
+
+describe("protección de las URL al guardar desde el admin", () => {
+  const A = "a".repeat(24), B = "b".repeat(24), C = "c".repeat(24);
+  const stored = [{ _id: A }, { _id: B }, { _id: C }];
+  const ch = (id, t = "x") => ({ _id: id, title: t, content: t });
+
+  test("mismo orden, editar textos y añadir al final → permitido", async () => {
+    const { checkChapterOrder } = await import("../lib/novelMutations.js");
+    assert.deepEqual(checkChapterOrder([ch(A), ch(B), ch(C)], stored), { ok: true, kept: 3, removed: 0 });
+    assert.deepEqual(checkChapterOrder([ch(A), ch(B), ch(C), { title: "nuevo", content: "n" }], stored), { ok: true, kept: 3, removed: 0 });
+  });
+  test("quitar el último (o los últimos) → permitido, se informa cuántos", async () => {
+    const { checkChapterOrder } = await import("../lib/novelMutations.js");
+    assert.deepEqual(checkChapterOrder([ch(A), ch(B)], stored), { ok: true, kept: 2, removed: 1 });
+    assert.deepEqual(checkChapterOrder([ch(A)], stored), { ok: true, kept: 1, removed: 2 });
+  });
+  test("quitar uno intermedio, reordenar o insertar en medio → rechazado", async () => {
+    const { checkChapterOrder } = await import("../lib/novelMutations.js");
+    assert.equal(checkChapterOrder([ch(A), ch(C)], stored).ok, false, "quitar el intermedio B");
+    assert.equal(checkChapterOrder([ch(B), ch(A), ch(C)], stored).ok, false, "reordenar");
+    assert.equal(checkChapterOrder([ch(A), { title: "nuevo" }, ch(B), ch(C)], stored).ok, false, "insertar en medio");
+    assert.equal(checkChapterOrder([ch(A), ch(B), ch(B), ch(C)], stored).ok, false, "duplicar un _id");
+  });
+  test("quitar uno y añadir otro al final cuenta como eliminación (exige confirmación)", async () => {
+    const { checkChapterOrder } = await import("../lib/novelMutations.js");
+    assert.deepEqual(checkChapterOrder([ch(A), ch(B), { title: "nuevo" }], stored), { ok: true, kept: 2, removed: 1 });
+  });
+
+  test("updateNovel: 409 al quitar un intermedio aunque se confirme; 400 sin confirmar al quitar el último", async () => {
+    const { updateNovel } = await import("../lib/novelMutations.js");
+    const updatedAt = new Date("2026-12-01T10:00:00Z");
+    const Novel = fakeModel([{ author: "a@x.test", updatedAt, chapters: [ch(A, "1"), ch(B, "2"), ch(C, "3")] }]);
+    const id = Novel.docs[0]._id;
+    const v = updatedAt.toISOString();
+    const middle = await updateNovel(Novel, id, { chapters: [ch(A, "1"), ch(C, "3")], expectedUpdatedAt: v, confirmChapterRemoval: true }, "a@x.test");
+    assert.equal(middle.status, 409);
+    assert.equal(middle.body.code, "CHAPTER_ORDER_CHANGED");
+    const swap = await updateNovel(Novel, id, { chapters: [ch(B, "2"), ch(A, "1"), ch(C, "3")], expectedUpdatedAt: v }, "a@x.test");
+    assert.equal(swap.status, 409);
+    const sneaky = await updateNovel(Novel, id, { chapters: [ch(A, "1"), ch(B, "2"), { title: "n", content: "n" }], expectedUpdatedAt: v }, "a@x.test");
+    assert.equal(sneaky.status, 400, "quitar el último y añadir otro sin confirmar");
+    assert.equal(Novel.docs[0].chapters.length, 3, "nada cambió");
+    const tail = await updateNovel(Novel, id, { chapters: [ch(A, "1"), ch(B, "2")], expectedUpdatedAt: v, confirmChapterRemoval: true }, "a@x.test");
+    assert.equal(tail.status, 200);
+    assert.deepEqual(Novel.docs[0].chapters.map((c) => c._id), [A, B], "los que quedan conservan su posición");
+  });
+});
+
+describe("deshacer: nunca si algún capítulo llegó a publicarse", () => {
+  test("publicado y luego ocultado → no se puede deshacer", () => {
+    const imp = "d".repeat(24);
+    const chapters = [{ _id: "x1", importId: imp, status: "draft", content: "C", contentHash: sha256("C"), publishedAt: new Date() }];
+    assert.match(undoCheck({ _id: imp, status: "applied", chapterIds: ["x1"] }, chapters).reason, /llegó a publicarse/);
+  });
+});

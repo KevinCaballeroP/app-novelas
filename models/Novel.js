@@ -12,6 +12,7 @@ const ChapterSchema = new mongoose.Schema({
   contentHash: { type: String },
   importId: { type: mongoose.Schema.Types.ObjectId },
   importedAt: { type: Date },
+  publishedAt: { type: Date }, // última vez que se publicó (impide deshacer una importación ya leída)
 });
 
 const NovelSchema = new mongoose.Schema(

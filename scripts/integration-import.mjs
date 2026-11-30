@@ -224,6 +224,50 @@ try {
   check(editedUndo && editedUndo.canUndo === false, "no se puede deshacer si un capítulo se editó o hay otros detrás");
   check(await legacyIntact(), "los capítulos antiguos siguen intactos tras deshacer");
 
+  console.log("\nProtección de las URL: Ocultar, quitar y reordenar");
+  // Mapa URL → texto de todos los capítulos públicos antes de tocar nada
+  const urlMap = async () => {
+    const idx = (await http("GET", `/api/novels/${id}/chapters`, { origin: null })).json;
+    const m = new Map();
+    for (const c of idx.chapters) m.set(c.index, (await http("GET", `/api/novels/${id}/chapters/${c.index}`, { origin: null })).json.chapter.content);
+    return m;
+  };
+  const before0 = await urlMap();
+  const hideIdx = 5; // capítulo publicado intermedio (lote de 10)
+  const docH = await Novel.findById(novelId).lean();
+  const hide = await http("POST", `/api/admin/novels/${id}/hide`, { cookie: a, body: { chapterIds: [String(docH.chapters[hideIdx]._id)] } });
+  check(hide.status === 200 && hide.json.hidden === 1, "«Ocultar» un capítulo intermedio publicado → 200");
+  const afterHide = await urlMap();
+  check(!afterHide.has(hideIdx) && (await http("GET", `/api/novels/${id}/chapters/${hideIdx}`, { origin: null })).status === 404, "el capítulo oculto deja de verse (404)");
+  check([...afterHide].every(([i, text]) => before0.get(i) === text) && afterHide.size === before0.size - 1, "las URL de TODOS los demás capítulos siguen mostrando el mismo texto");
+  const nav4 = (await http("GET", `/api/novels/${id}/chapters/4`, { origin: null })).json;
+  check(nav4.next?.index === 6, "«siguiente» salta el capítulo oculto");
+  const hiddenDoc = (await Novel.findById(novelId).lean()).chapters[hideIdx];
+  check(hiddenDoc.status === "draft" && hiddenDoc.content === docH.chapters[hideIdx].content && String(hiddenDoc._id) === String(docH.chapters[hideIdx]._id) && hiddenDoc.publishedAt, "el oculto conserva texto, _id y metadatos");
+  check((await http("POST", `/api/admin/novels/${id}/hide`, { cookie: b, body: { chapterIds: [String(docH.chapters[4]._id)] } })).status === 403, "ocultar en novela ajena → 403");
+  const republish = await http("POST", `/api/admin/novels/${id}/publish`, { cookie: a, body: { chapterIds: [String(docH.chapters[hideIdx]._id)] } });
+  const afterRepublish = await urlMap();
+  check(republish.status === 200 && afterRepublish.get(hideIdx) === before0.get(hideIdx) && afterRepublish.size === before0.size, "volver a publicarlo lo devuelve a la MISMA URL");
+
+  const cur = (await http("GET", "/api/admin/content", { cookie: a })).json.novels.find((n) => n._id === id);
+  const base = cur.chapters.map((c) => ({ _id: c._id, title: c.title, content: c.content }));
+  const put = (chapters, extra = {}) => http("PUT", `/api/novels/${id}`, { cookie: a, body: { title: cur.title, description: cur.description, chapters, expectedUpdatedAt: cur.updatedAt, ...extra } });
+  const swapped = [...base];
+  [swapped[1], swapped[2]] = [swapped[2], swapped[1]];
+  check((await put(swapped)).status === 409, "reordenar capítulos → 409");
+  check((await put(base.filter((_, i) => i !== 4), { confirmChapterRemoval: true })).status === 409, "quitar un capítulo intermedio (aunque se confirme) → 409");
+  check((await put([...base.slice(0, 2), { title: "Nuevo", content: "Insertado" }, ...base.slice(2)])).status === 409, "insertar un capítulo en medio → 409");
+  check((await put(base.slice(0, -1))).status === 400, "quitar el último sin confirmar → 400");
+  const unchanged = await urlMap();
+  check([...unchanged].every(([i, t]) => afterRepublish.get(i) === t) && unchanged.size === afterRepublish.size, "tras los intentos rechazados nada cambió");
+  const removeLast = await put(base.slice(0, -1), { confirmChapterRemoval: true });
+  check(removeLast.status === 200, "quitar el ÚLTIMO capítulo con confirmación → 200");
+  const afterRemove = await Novel.findById(novelId).lean();
+  check(afterRemove.chapters.length === base.length - 1 && afterRemove.chapters.every((c, i) => String(c._id) === String(base[i]._id) && c.content === base[i].content), "los demás conservan posición, _id y texto");
+  const afterRemoveMap = await urlMap();
+  check([...afterRemoveMap].every(([i, t]) => afterRepublish.get(i) === t), "ninguna URL existente cambió de capítulo (el progreso guardado sigue siendo válido)");
+  check(await legacyIntact(), "los capítulos antiguos siguen intactos");
+
   console.log("\nLímite real de tamaño BSON");
   const big = "x".repeat(1024 * 1024);
   const bigChapters = Array.from({ length: 15 }, (_, i) => ({ _id: new mongoose.Types.ObjectId(), title: `Capítulo ${i + 1}`, content: big + i }));
