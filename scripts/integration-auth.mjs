@@ -14,6 +14,7 @@ import Session from "../models/Session.js";
 import LoginAttempt from "../models/LoginAttempt.js";
 import SecurityEvent from "../models/SecurityEvent.js";
 import { Novel } from "../models/Novel.js";
+import Manga from "../models/Manga.js";
 import { hashNewPassword } from "../lib/auth/password.js";
 
 const BASE = (process.argv.find((a) => a.startsWith("http")) || "http://localhost:3100").replace(/\/$/, "");
@@ -59,7 +60,7 @@ async function login(user, ip = IP_A) {
 }
 
 const mongoose = await connectTarget("test", { write: true });
-const created = { novels: [] };
+const created = { novels: [], mangas: [] };
 
 try {
   // Colecciones e índices de autenticación en la base de pruebas
@@ -125,6 +126,54 @@ try {
   const shrink = await http("PUT", `/api/novels/${novelId}`, { cookie: a.cookie, body: { chapters: [stored.chapters[0]].map((c) => ({ ...c, _id: String(c._id) })), expectedUpdatedAt: v2 } });
   check(shrink.status === 400 && shrink.json?.code === "CHAPTER_REMOVAL_NOT_CONFIRMED", "quitar capítulos sin confirmar → 400");
   check((await Novel.findById(novelId).lean()).chapters.length === 2, "los capítulos siguen intactos");
+  const shrinkOk = await http("PUT", `/api/novels/${novelId}`, {
+    cookie: a.cookie,
+    body: { chapters: [stored.chapters[0]].map((c) => ({ ...c, _id: String(c._id) })), expectedUpdatedAt: v2, confirmChapterRemoval: true },
+  });
+  check(shrinkOk.status === 200 && (await Novel.findById(novelId).lean()).chapters.length === 1, "quitar capítulos con confirmación → 200");
+  const addChapter = await http("PUT", `/api/novels/${novelId}`, {
+    cookie: a.cookie,
+    body: { chapters: [...shrinkOk.json.chapters, { title: "Tres", content: "Nuevo" }], expectedUpdatedAt: shrinkOk.json.updatedAt },
+  });
+  check(addChapter.status === 200 && addChapter.json.chapters.length === 2, "añadir un capítulo → 200 sin confirmación");
+
+  console.log("\nCSRF con sesión válida");
+  const before = JSON.stringify(await Novel.findById(novelId).lean());
+  const evilPut = await http("PUT", `/api/novels/${novelId}`, { cookie: a.cookie, origin: "https://sitio-malicioso.example", body: { title: "CSRF", expectedUpdatedAt: addChapter.json.updatedAt } });
+  check(evilPut.status === 403 && evilPut.json?.code === "BAD_ORIGIN", "PUT desde otro origen con cookie válida → 403");
+  const evilDel = await http("DELETE", `/api/novels/${novelId}`, { cookie: a.cookie, origin: "https://sitio-malicioso.example" });
+  check(evilDel.status === 403, "DELETE desde otro origen con cookie válida → 403");
+  const noOrigin = await http("DELETE", `/api/novels/${novelId}`, { cookie: a.cookie, origin: null });
+  check(noOrigin.status === 403, "DELETE sin Origin ni Sec-Fetch-Site → 403");
+  const evilLogout = await http("POST", "/api/auth/logout", { cookie: a.cookie, origin: "https://sitio-malicioso.example" });
+  check(evilLogout.status === 403, "logout forzado desde otro origen → 403");
+  check(JSON.stringify(await Novel.findById(novelId).lean()) === before, "la novela no cambió tras los intentos CSRF");
+  check((await http("GET", "/api/auth/me", { cookie: a.cookie })).status === 200, "la sesión sigue activa tras los intentos CSRF");
+
+  console.log("\nMangas: crear, editar, permisos y borrar");
+  const mCreate = await http("POST", "/api/mangas", { cookie: a.cookie, body: { title: `IT manga ${RUN}`, author: B.username, chapters: [] } });
+  check(mCreate.status === 201, "POST /api/mangas con sesión → 201");
+  const mangaId = mCreate.json?.manga?._id;
+  created.mangas.push(mangaId);
+  check((await Manga.findById(mangaId).lean())?.author === A.username, "el autor del manga sale de la sesión");
+  check((await http("POST", "/api/mangas", { body: { title: "x" } })).status === 401, "POST /api/mangas sin sesión → 401");
+  const mEdit = await http("PUT", `/api/mangas/${mangaId}`, { cookie: a.cookie, body: { title: `IT manga ${RUN} v2`, author: B.username, chapters: [] } });
+  check(mEdit.status === 200 && (await Manga.findById(mangaId).lean()).author === A.username, "PUT por el dueño → 200 y no cambia el autor");
+  check((await http("PUT", `/api/mangas/${mangaId}`, { cookie: b.cookie, body: { title: "robo" } })).status === 403, "PUT de otro usuario → 403");
+  check((await http("DELETE", `/api/mangas/${mangaId}`, { cookie: b.cookie })).status === 403, "DELETE de otro usuario → 403");
+  check((await http("POST", `/api/mangas/${mangaId}/pages`, { cookie: b.cookie, body: { panels: [] } })).status === 403, "añadir páginas a un manga ajeno → 403");
+  check((await http("PUT", `/api/mangas/${mangaId}`, { cookie: a.cookie, body: { title: "x", chapters: [{ $where: "1" }] } })).status === 400, "operadores en el manga → 400");
+  const mPublic = await http("GET", `/api/mangas/${mangaId}`, { origin: null });
+  check(mPublic.status === 200 && !("author" in mPublic.json), "GET público del manga sin usuario de acceso");
+  const mDel = await http("DELETE", `/api/mangas/${mangaId}`, { cookie: a.cookie });
+  check(mDel.status === 200 && !(await Manga.findById(mangaId).lean()), "DELETE por el dueño → 200");
+
+  console.log("\nOtras rutas protegidas sin sesión");
+  for (const [m, path] of [["POST", "/api/upload"], ["POST", "/api/ai/generate-video"], ["POST", "/api/ai/generate-voice"], ["POST", "/api/autor/train"], ["GET", "/api/admin/content"]]) {
+    check((await http(m, path, { body: m === "GET" ? undefined : {} })).status === 401, `${m} ${path} sin sesión → 401`);
+  }
+  check((await http("POST", "/api/register", { body: { username: `nuevo-${RUN}@example.test`, password: "x".repeat(12) } })).status === 403, "registro público → 403");
+  check(!(await User.exists({ username: `nuevo-${RUN}@example.test` })), "el registro no creó la cuenta");
 
   console.log("\nPerfil público");
   const prof = await http("PATCH", "/api/auth/me", { cookie: a.cookie, body: { displayName: "Autor A" } });
@@ -163,12 +212,25 @@ try {
 } finally {
   // Limpieza: solo lo creado por esta ejecución
   await Novel.deleteMany({ _id: { $in: created.novels.filter(Boolean) } });
+  await Manga.deleteMany({ _id: { $in: created.mangas.filter(Boolean) } });
   await Session.deleteMany({ username: { $in: [A.username, B.username] } });
   await SecurityEvent.deleteMany({
     $or: [{ username: { $in: [A.username, B.username] } }, { ipPrefix: "198.51.100.0/24" }],
   });
   await LoginAttempt.deleteMany({});
   await User.deleteMany({ username: { $in: [A.username, B.username] } });
+
+  // Verificación de la limpieza: no debe quedar nada de esta ejecución.
+  const leftovers = {
+    users: await User.countDocuments({ username: { $regex: RUN } }),
+    novels: await Novel.countDocuments({ title: { $regex: RUN } }),
+    mangas: await Manga.countDocuments({ title: { $regex: RUN } }),
+    sessions: await Session.countDocuments({ username: { $regex: RUN } }),
+    loginattempts: await LoginAttempt.countDocuments({}),
+    securityevents: await SecurityEvent.countDocuments({ $or: [{ username: { $regex: RUN } }, { ipPrefix: "198.51.100.0/24" }] }),
+  };
+  const clean = Object.values(leftovers).every((n) => n === 0);
+  check(clean, `limpieza completa ${JSON.stringify(leftovers)}`);
   await mongoose.disconnect();
 }
 

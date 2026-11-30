@@ -49,7 +49,10 @@ export function checkTestUri(testUri, prodUri) {
   }
   if (prodUri) {
     const p = describeUri(prodUri);
-    if (p.host === t.host && p.dbName === t.dbName) return "La URI de pruebas apunta a la base de producción";
+    // Ni la misma base ni otra base dentro del mismo clúster/servidor de producción.
+    if (p.host.toLowerCase() === t.host.toLowerCase()) {
+      return "La URI de pruebas apunta al mismo servidor/clúster que producción";
+    }
   }
   return null;
 }

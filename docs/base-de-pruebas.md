@@ -9,17 +9,20 @@ Las pruebas crean usuarios y novelas sintéticos (`it-…@example.test`) y los b
 1. Abre Docker Desktop.
 2. Arranca un MongoDB temporal, solo accesible desde tu PC:
    ```
-   docker run --rm -d --name app-novelas-mongo-test -p 127.0.0.1:27017:27017 mongo:7
+   docker run -d --name app-novelas-mongo-test -p 127.0.0.1:27018:27017 mongo:7
    ```
 3. Crea `.env.test` con:
    ```
-   MONGODB_URI_TEST=mongodb://127.0.0.1:27017/app_novelas_test
+   MONGODB_URI_TEST=mongodb://127.0.0.1:27018/app_novelas_test
    ```
-4. Cuando termines, detén el contenedor: `docker stop app-novelas-mongo-test`. Al pararlo se borra todo.
+   El puerto solo se publica en `127.0.0.1`, así que no es accesible desde la red.
+4. Cuando termines: `docker stop app-novelas-mongo-test`. Para volver a usarlo: `docker start app-novelas-mongo-test`. Para eliminarlo junto con sus datos de prueba: `docker rm -v app-novelas-mongo-test`.
 
-## Opción B: MongoDB Atlas (otra base en tu clúster)
+## Opción B: MongoDB Atlas (en un clúster DISTINTO al de producción)
 
-1. En Atlas, ve a **Database Access** → **Add New Database User**.
+Los scripts rechazan cualquier base que esté en el mismo clúster que producción, aunque su nombre contenga `test`. Crea antes un clúster gratuito aparte.
+
+1. En ese clúster de pruebas, ve a **Database Access** → **Add New Database User**.
 2. Asígnale un rol con alcance limitado: **readWrite** solo sobre la base `app_novelas_test`. No le des acceso a la base de producción.
 3. Copia la cadena de conexión, pon `app_novelas_test` como base y guárdala en `.env.test`:
    ```
@@ -31,7 +34,7 @@ Las pruebas crean usuarios y novelas sintéticos (`it-…@example.test`) y los b
 
 - Se niegan a ejecutarse si:
   - el nombre de la base no contiene `test`;
-  - la URI de pruebas apunta a la misma base que `MONGODB_URI` (producción).
+  - la URI de pruebas está en el mismo servidor o clúster que `MONGODB_URI` (producción).
 - Muestran solo el host y el nombre de la base, nunca usuario ni contraseña.
 
 ## Ejecutar las pruebas de integración
