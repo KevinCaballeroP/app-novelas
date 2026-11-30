@@ -13,7 +13,8 @@ export default function HomePage() {
 
   // 🔹 Cargar novelas
   useEffect(() => {
-    fetch("/api/novels")
+    // Listado ligero: sin el texto de los capítulos
+    fetch("/api/novels?view=summary")
       .then((res) => res.json())
       .then((data) => setNovels(data));
   }, []);

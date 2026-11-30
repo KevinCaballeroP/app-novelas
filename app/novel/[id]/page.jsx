@@ -1,34 +1,23 @@
 import { connectToDB } from "@/lib/mongodb";
-import mongoose from "mongoose";
+import { Novel } from "@/models/Novel";
+import { isValidNovelId, chapterLabel } from "@/lib/novelQueries";
+import { chapterHref } from "@/lib/readerNav";
 import Link from "next/link";
+import ContinueReading from "./ContinueReading";
 import "@/style/novel.css"; // 👈 Asegúrate de tener este archivo
 
-const ChapterSchema = new mongoose.Schema({
-  title: String,
-  content: String,
-});
-
-const NovelSchema = new mongoose.Schema({
-  title: String,
-  author: String,
-  description: String,
-  cover: String,
-  genres: [String],
-  publishedYear: Number,
-  chapters: [ChapterSchema],
-});
-
-const Novel = mongoose.models.Novel || mongoose.model("Novel", NovelSchema);
+export const dynamic = "force-dynamic";
 
 export default async function NovelPage({ params }) {
   const { id } = await params;
   await connectToDB();
 
-  if (!mongoose.Types.ObjectId.isValid(id)) {
+  if (!isValidNovelId(id)) {
     return <div className="novel-error">❌ ID inválido o no proporcionado</div>;
   }
 
- let novel = await Novel.findById(id).lean();
+ // Solo títulos de capítulos: el texto no hace falta para el índice.
+ let novel = await Novel.findById(id).select("-chapters.content").lean();
 
 // Convertir todo a JSON plano
 novel = JSON.parse(JSON.stringify(novel));
@@ -66,15 +55,17 @@ novel = JSON.parse(JSON.stringify(novel));
         </div>
       </div>
 
+      <ContinueReading novelId={id} total={novel.chapters?.length || 0} />
+
       {/* 📚 Lista de capítulos */}
       <div className="novel-chapters">
         <h2>📖 Capítulos</h2>
         <ul>
-          {novel.chapters.map((ch, i) => (
+          {(novel.chapters || []).map((ch, i) => (
             <li key={i}>
-              <a href={`/novel/${id}/${i}`} className="chapter-link">
-                {ch.title || `Capítulo ${i + 1}`}
-              </a>
+              <Link href={chapterHref(id, i)} prefetch={false} className="chapter-link">
+                {chapterLabel(ch.title, i)}
+              </Link>
             </li>
           ))}
         </ul>
