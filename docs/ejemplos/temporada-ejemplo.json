@@ -1,0 +1,106 @@
+{
+  "format": "app-novelas.season",
+  "version": 1,
+  "generatedAt": "2026-12-15",
+  "generator": "ChatGPT",
+  "novel": {
+    "id": null,
+    "title": "Noctis — Rey Fantasma",
+    "synopsis": "Kael, un heredero dado por muerto, despierta como espectro en el reino que lo traicionó.",
+    "genres": ["Fantasía oscura"]
+  },
+  "season": {
+    "number": 1,
+    "title": "El despertar",
+    "description": "Kael descubre su naturaleza fantasma y la conspiración del Consejo.",
+    "status": "complete",
+    "declaredChapterCount": 3,
+    "firstChapterNumber": 1,
+    "lastChapterNumber": 2,
+    "includesSpecials": ["prologue"]
+  },
+  "chapters": [
+    {
+      "kind": "prologue",
+      "number": null,
+      "seasonOrder": 1,
+      "title": "Prólogo — La noche de las campanas",
+      "content": "Las campanas de Velmora sonaron trece veces aquella noche.\n\n—Nadie toca trece campanadas —susurró la guardia.",
+      "wordCount": 18,
+      "complete": true,
+      "end": "FIN DEL PRÓLOGO"
+    },
+    {
+      "kind": "chapter",
+      "number": 1,
+      "seasonOrder": 2,
+      "title": "Capítulo 1 — El despertar",
+      "content": "Kael abrió los ojos en una cripta sin puertas.\n\n***\n\nSus manos atravesaron la piedra.",
+      "wordCount": 17,
+      "complete": true,
+      "end": "FIN DEL CAPÍTULO 1"
+    },
+    {
+      "kind": "chapter",
+      "number": 2,
+      "seasonOrder": 3,
+      "title": "Capítulo 2: La traición",
+      "content": "El Consejo celebraba su coronación falsa.\n\n—Él está muerto —dijo Liria—. Lo enterré yo misma.",
+      "wordCount": 17,
+      "complete": true,
+      "end": "FIN DEL CAPÍTULO 2"
+    }
+  ],
+  "memory": {
+    "asOfChapter": 2,
+    "canon": {
+      "characters": [
+        {
+          "name": "Kael",
+          "appearance": "Alto, cabello negro, ojos grises que brillan al usar su poder.",
+          "currentState": "Espectro; no puede tocar objetos vivos.",
+          "evolution": "De heredero confiado a superviviente desconfiado.",
+          "abilities": ["Atravesar materia inerte"],
+          "evidence": [1]
+        }
+      ],
+      "relationships": [
+        { "between": ["Kael", "Liria"], "type": "antigua prometida", "state": "Ella cree que él murió", "evidence": [2] }
+      ],
+      "places": [{ "name": "Velmora", "description": "Capital del reino", "evidence": [0, 1] }],
+      "organizations": [{ "name": "El Consejo", "description": "Gobierna tras la muerte del rey", "evidence": [2] }],
+      "powerSystem": {
+        "description": "Los espectros dominan la materia inerte; la materia viva les resiste.",
+        "levels": [{ "name": "Eco", "order": 1 }, { "name": "Sombra", "order": 2 }],
+        "evidence": [1]
+      },
+      "events": [
+        { "chapter": 1, "summary": "Kael despierta en la cripta como espectro.", "important": true }
+      ],
+      "timeline": [{ "when": "Noche de las trece campanadas", "event": "Muerte aparente de Kael", "evidence": [0] }],
+      "worldRules": [{ "rule": "Un espectro no puede cruzar agua bendita.", "evidence": [1] }],
+      "characterStates": [{ "name": "Kael", "asOfChapter": 2, "state": "Oculto en la cripta, nivel Eco." }],
+      "chapterSummaries": [
+        { "chapter": 0, "kind": "prologue", "summary": "La noche de las trece campanadas." },
+        { "chapter": 1, "summary": "Kael despierta y descubre que atraviesa la piedra." },
+        { "chapter": 2, "summary": "El Consejo celebra una coronación; Liria afirma haber enterrado a Kael." }
+      ]
+    },
+    "pending": {
+      "mysteries": [{ "name": "¿Quién tocó la decimotercera campanada?", "introducedIn": 0 }]
+    },
+    "planned": {
+      "revelations": [{ "summary": "Liria tocó la campanada para salvar a Kael.", "plannedFor": { "season": 2, "chapter": 40 } }],
+      "nextChapters": [{ "chapter": 3, "plan": "Kael sale de la cripta por los túneles." }],
+      "mustNotHappenYet": [{ "summary": "Kael no debe recuperar el cuerpo antes de la temporada 3." }]
+    },
+    "continuityRules": ["Kael no puede hablar con los vivos hasta alcanzar el nivel Sombra."]
+  },
+  "integrity": {
+    "declaredChapterCount": 3,
+    "chapterNumbers": [1, 2],
+    "specials": ["prologue"],
+    "endMarkers": true,
+    "notes": "Temporada completa."
+  }
+}

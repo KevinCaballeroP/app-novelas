@@ -1060,6 +1060,10 @@ export default function AdminPage() {
         ⬅ Inicio
       </button>
 
+      <a className="admin-button" href="/admin/importar" style={{ marginLeft: 8, display: "inline-block", textDecoration: "none" }}>
+        📥 Probar archivo de importación
+      </a>
+
       {account && (
         <div className="admin-session-bar">
           <span>

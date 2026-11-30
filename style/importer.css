@@ -1,0 +1,426 @@
+/* Admin → Probar archivo de importación */
+body:has(.imp-page) {
+  margin: 0;
+  background: #0b1020;
+}
+.imp-page {
+  --imp-bg: #0b1020;
+  --imp-card: #121a30;
+  --imp-border: #24304f;
+  --imp-text: #e6e9f2;
+  --imp-muted: #9aa4bf;
+  --imp-accent: #3aa8ff;
+  --imp-ok: #3ecf8e;
+  --imp-warn: #f5b942;
+  --imp-err: #ff6b6b;
+  --imp-info: #8ab4ff;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+  color: var(--imp-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.imp-page h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  color: var(--imp-text) !important;
+}
+.imp-page h2 {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+  color: var(--imp-text) !important;
+}
+.imp-page h3 {
+  margin: 4px 0 0;
+  font-size: 1.15rem;
+  color: var(--imp-text) !important;
+}
+.imp-header {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+.imp-sub,
+.imp-hint,
+.imp-meta {
+  color: var(--imp-muted);
+  margin: 6px 0 0;
+  font-size: 0.92rem;
+}
+.imp-meta strong {
+  color: var(--imp-text);
+}
+.imp-back {
+  flex: none;
+  padding: 8px 12px;
+  border: 1px solid var(--imp-border);
+  border-radius: 8px;
+  color: var(--imp-text);
+  text-decoration: none;
+}
+.imp-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.imp-card {
+  background: var(--imp-card);
+  border: 1px solid var(--imp-border);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.imp-grid .imp-card {
+  margin-bottom: 0;
+}
+.imp-mt {
+  margin-top: 20px !important;
+}
+.imp-drop {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  padding: 16px;
+  border: 2px dashed var(--imp-border);
+  border-radius: 10px;
+  text-align: center;
+  cursor: pointer;
+  color: var(--imp-muted);
+  transition: border-color 0.15s, background 0.15s;
+}
+.imp-drop strong {
+  color: var(--imp-text);
+}
+.imp-drop:hover,
+.imp-drop:focus-visible,
+.imp-drop.is-dragging {
+  border-color: var(--imp-accent);
+  background: rgba(58, 168, 255, 0.06);
+  outline: none;
+}
+.imp-file {
+  margin-top: 6px;
+  color: var(--imp-accent);
+  font-weight: 600;
+}
+.imp-paste {
+  margin-top: 12px;
+}
+.imp-paste summary {
+  cursor: pointer;
+  color: var(--imp-muted);
+}
+.imp-paste textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 10px 0;
+  padding: 10px;
+  background: #0d1426;
+  color: var(--imp-text);
+  border: 1px solid var(--imp-border);
+  border-radius: 8px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.85rem;
+}
+.imp-select {
+  width: 100%;
+  padding: 9px 10px;
+  background: #0d1426;
+  color: var(--imp-text);
+  border: 1px solid var(--imp-border);
+  border-radius: 8px;
+}
+.imp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.imp-btn {
+  padding: 8px 14px;
+  border: 1px solid var(--imp-accent);
+  border-radius: 8px;
+  background: var(--imp-accent);
+  color: #05101f;
+  font-weight: 600;
+  cursor: pointer;
+}
+.imp-btn.ghost {
+  background: transparent;
+  color: var(--imp-accent);
+}
+.imp-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.imp-error {
+  color: var(--imp-err);
+  margin: 8px 0 0;
+}
+.imp-ok {
+  color: var(--imp-ok);
+  margin: 12px 0 0;
+}
+.imp-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.imp-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--imp-border);
+  border-radius: 10px;
+  background: #0f1730;
+}
+.imp-stat.wide {
+  grid-column: span 2;
+}
+.imp-stat span {
+  font-size: 0.78rem;
+  color: var(--imp-muted);
+}
+.imp-stat strong {
+  font-size: 1.05rem;
+}
+.imp-stat.error strong {
+  color: var(--imp-err);
+}
+.imp-stat.warning strong {
+  color: var(--imp-warn);
+}
+.imp-stat.ok strong {
+  color: var(--imp-ok);
+}
+.imp-issues {
+  margin-top: 16px;
+}
+.imp-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.imp-chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--imp-border);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.imp-chip.error {
+  border-color: rgba(255, 107, 107, 0.5);
+}
+.imp-chip.warning {
+  border-color: rgba(245, 185, 66, 0.5);
+}
+.imp-issues ul,
+.imp-chapter-issues {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 340px;
+  overflow: auto;
+}
+.imp-issue {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--imp-info);
+  background: rgba(138, 180, 255, 0.06);
+  border-radius: 6px;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.imp-issue.error {
+  border-color: var(--imp-err);
+  background: rgba(255, 107, 107, 0.08);
+}
+.imp-issue.warning {
+  border-color: var(--imp-warn);
+  background: rgba(245, 185, 66, 0.08);
+}
+.imp-issue em {
+  color: var(--imp-muted);
+}
+.imp-issue-icon {
+  flex: none;
+}
+.imp-link {
+  margin-left: 8px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--imp-accent);
+  cursor: pointer;
+  text-decoration: underline;
+  font-size: inherit;
+}
+.imp-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 16px;
+  align-items: start;
+}
+.imp-table-wrap {
+  max-height: 70vh;
+  overflow: auto;
+}
+.imp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.imp-table th {
+  position: sticky;
+  top: 0;
+  background: var(--imp-card);
+  text-align: left;
+  color: var(--imp-muted);
+  font-weight: 600;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--imp-border);
+}
+.imp-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid rgba(36, 48, 79, 0.6);
+  cursor: pointer;
+}
+.imp-table tr:hover td {
+  background: rgba(58, 168, 255, 0.06);
+}
+.imp-table tr.is-selected td {
+  background: rgba(58, 168, 255, 0.14);
+}
+.imp-title-cell {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.imp-status {
+  font-weight: 700;
+}
+.imp-status.ok {
+  color: var(--imp-ok);
+}
+.imp-status.warning {
+  color: var(--imp-warn);
+}
+.imp-status.error {
+  color: var(--imp-err);
+}
+.imp-preview {
+  position: sticky;
+  top: 12px;
+}
+.imp-preview-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+.imp-kicker {
+  font-size: 0.8rem;
+  color: var(--imp-muted);
+}
+.imp-tabs {
+  display: flex;
+  flex: none;
+  border: 1px solid var(--imp-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.imp-tabs button {
+  padding: 6px 10px;
+  background: transparent;
+  color: var(--imp-muted);
+  border: 0;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.imp-tabs button.on {
+  background: var(--imp-accent);
+  color: #05101f;
+  font-weight: 600;
+}
+.imp-chapter-issues {
+  margin-bottom: 10px;
+  max-height: 160px;
+}
+.imp-original {
+  margin: 0;
+  max-height: 62vh;
+  overflow: auto;
+  padding: 14px;
+  background: #0d1426;
+  border: 1px solid var(--imp-border);
+  border-radius: 8px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+.imp-reader {
+  max-height: 62vh;
+  overflow: auto;
+  padding: 6px 14px;
+  background: #0d1426;
+  border: 1px solid var(--imp-border);
+  border-radius: 8px;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+.imp-reader .cb-p {
+  margin: 0 0 0.9em;
+}
+.imp-reader .cb-dialogue {
+  padding-left: 10px;
+  border-left: 2px solid rgba(58, 168, 255, 0.35);
+}
+.imp-reader .cb-scene-break {
+  text-align: center;
+  color: var(--imp-muted);
+  margin: 1em 0;
+}
+
+@media (max-width: 900px) {
+  .imp-grid,
+  .imp-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .imp-card {
+    min-width: 0;
+    padding: 14px;
+  }
+  .imp-preview-head {
+    flex-direction: column;
+  }
+  .imp-title-cell {
+    max-width: 160px;
+  }
+  .imp-table-wrap {
+    max-height: none;
+  }
+  .imp-preview {
+    position: static;
+  }
+  .imp-stat.wide {
+    grid-column: span 1;
+  }
+  .imp-header {
+    flex-direction: column;
+  }
+}
