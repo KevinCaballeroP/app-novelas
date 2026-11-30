@@ -118,6 +118,31 @@ export default function AdminPage() {
     }
   };
 
+  // Publica borradores sin perder los cambios sin guardar del formulario:
+  // actualiza el estado local y la versión de la novela con la respuesta.
+  const publishDrafts = async (ids) => {
+    if (!selectedId || !ids.length) return;
+    if (!confirm(`¿Publicar ${ids.length} capítulo(s)? Serán visibles para los lectores.`)) return;
+    const res = await authFetch(`/api/admin/novels/${selectedId}/publish`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chapterIds: ids }),
+    });
+    if (!res.ok) {
+      if (res.status !== 401) alert(await errorMessage(res, "No se pudo publicar"));
+      return;
+    }
+    const data = await res.json();
+    const set = new Set(ids);
+    const mark = (list) => list.map((c) => (set.has(String(c._id)) ? { ...c, status: "published" } : c));
+    setChapters((prev) => mark(prev));
+    setNovels((prev) =>
+      prev.map((n) => (n._id === selectedId ? { ...n, updatedAt: data.updatedAt, chapters: mark(n.chapters || []) } : n))
+    );
+    if (data.updatedAt) setNovelVersion(data.updatedAt);
+    alert(`Publicados: ${data.published}`);
+  };
+
   const logout = async () => {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     window.location.href = "/login";
@@ -1061,7 +1086,7 @@ export default function AdminPage() {
       </button>
 
       <a className="admin-button" href="/admin/importar" style={{ marginLeft: 8, display: "inline-block", textDecoration: "none" }}>
-        📥 Probar archivo de importación
+        📥 Importar capítulos desde archivo
       </a>
 
       {account && (
@@ -1188,8 +1213,37 @@ export default function AdminPage() {
             {cover && <img src={cover} alt="Portada" className="cover-preview" />}
 
             <h3>Capítulos</h3>
+            {(() => {
+              const draftIds = chapters.filter((c) => c.status === "draft" && c._id).map((c) => String(c._id));
+              return draftIds.length > 0 ? (
+                <div className="admin-draft-bar">
+                  <span>
+                    📝 {draftIds.length} capítulo(s) en <strong>borrador</strong>: no se muestran a los lectores.
+                  </span>
+                  <button type="button" className="admin-button" onClick={() => publishDrafts(draftIds)}>
+                    Publicar todos los borradores
+                  </button>
+                </div>
+              ) : null;
+            })()}
             {chapters.map((ch, idx) => (
-              <div key={idx} className="chapter-card">
+              <div key={idx} className={`chapter-card${ch.status === "draft" ? " is-draft" : ""}`}>
+                <div className="chapter-card-head">
+                  <span className="chapter-pos">Posición {idx + 1}</span>
+                  {!ch._id ? (
+                    <span className="chapter-badge new">Nuevo · se publicará al guardar</span>
+                  ) : ch.status === "draft" ? (
+                    <>
+                      <span className="chapter-badge draft">📝 Borrador</span>
+                      <button type="button" className="chapter-publish" onClick={() => publishDrafts([String(ch._id)])}>
+                        Publicar
+                      </button>
+                    </>
+                  ) : (
+                    <span className="chapter-badge published">✅ Publicado</span>
+                  )}
+                  {ch.importedAt && <span className="chapter-pos">Importado</span>}
+                </div>
                 <input
                   value={ch.title}
                   onChange={(e) => {

@@ -2,7 +2,7 @@ import { connectToDB } from "@/lib/mongodb";
 import { Novel } from "@/models/Novel";
 import User from "@/models/User";
 import { withPublicAuthor } from "@/lib/authorNames";
-import { isValidNovelId, chapterLabel } from "@/lib/novelQueries";
+import { isValidNovelId, chapterLabel, isPublished } from "@/lib/novelQueries";
 import { chapterHref } from "@/lib/readerNav";
 import Link from "next/link";
 import ContinueReading from "./ContinueReading";
@@ -27,6 +27,11 @@ novel = JSON.parse(JSON.stringify(novel));
 
   // Nunca se muestra el usuario de acceso; solo el nombre público, si existe.
   novel = await withPublicAuthor(User, novel);
+
+  // Solo capítulos publicados, con su índice REAL (el de la URL); los borradores no se muestran.
+  const visible = (novel.chapters || [])
+    .map((ch, index) => ({ ch, index }))
+    .filter(({ ch }) => isPublished(ch));
 
   return (
     <div className="novel-container">
@@ -60,16 +65,16 @@ novel = JSON.parse(JSON.stringify(novel));
         </div>
       </div>
 
-      <ContinueReading novelId={id} total={novel.chapters?.length || 0} />
+      <ContinueReading novelId={id} indexes={visible.map((v) => v.index)} />
 
       {/* 📚 Lista de capítulos */}
       <div className="novel-chapters">
         <h2>📖 Capítulos</h2>
         <ul>
-          {(novel.chapters || []).map((ch, i) => (
-            <li key={i}>
-              <Link href={chapterHref(id, i)} prefetch={false} className="chapter-link">
-                {chapterLabel(ch.title, i)}
+          {visible.map(({ ch, index }) => (
+            <li key={index}>
+              <Link href={chapterHref(id, index)} prefetch={false} className="chapter-link">
+                {chapterLabel(ch.title, index)}
               </Link>
             </li>
           ))}

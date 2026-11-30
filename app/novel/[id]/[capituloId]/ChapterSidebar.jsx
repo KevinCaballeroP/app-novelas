@@ -118,7 +118,7 @@ export default function ChapterSidebar({
               aria-current={ch.index === currentIndex ? "page" : undefined}
               onClick={onNavigate}
             >
-              <span className="rd-sidebar-num">{ch.index + 1}</span>
+              <span className="rd-sidebar-num">{ch.position ?? ch.index + 1}</span>
               <span className="rd-sidebar-title">{ch.title}</span>
             </Link>
           </li>

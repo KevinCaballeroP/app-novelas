@@ -405,3 +405,56 @@ h2, h3, h4 {
 .admin-session-bar .admin-button {
   margin: 0;
 }
+
+/* Borradores y publicados (importación M1) */
+.admin-draft-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px 0 14px;
+  padding: 10px 14px;
+  border: 1px solid rgba(245, 185, 66, 0.5);
+  border-radius: 10px;
+  background: rgba(245, 185, 66, 0.08);
+}
+.chapter-card.is-draft {
+  border-left: 4px solid #f5b942;
+}
+.chapter-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+}
+.chapter-pos {
+  opacity: 0.7;
+}
+.chapter-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.chapter-badge.draft {
+  background: rgba(245, 185, 66, 0.18);
+  color: #f5b942;
+}
+.chapter-badge.published {
+  background: rgba(62, 207, 142, 0.15);
+  color: #3ecf8e;
+}
+.chapter-badge.new {
+  background: rgba(138, 180, 255, 0.15);
+  color: #8ab4ff;
+}
+.chapter-publish {
+  padding: 2px 10px;
+  border-radius: 6px;
+  border: 1px solid #3ecf8e;
+  background: transparent;
+  color: #3ecf8e;
+  cursor: pointer;
+}

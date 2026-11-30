@@ -50,7 +50,7 @@ export function fakeModel(initial = []) {
     },
     findById(id) {
       calls.push(["findById", id]);
-      return query(() => clone(docs.find((d) => d._id === id) ?? null));
+      return query(() => clone(docs.find((d) => String(d._id) === String(id)) ?? null));
     },
     findOneAndDelete(filter) {
       calls.push(["findOneAndDelete", filter]);

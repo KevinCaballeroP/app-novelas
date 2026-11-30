@@ -8,15 +8,17 @@ import { loadProgress } from "@/lib/readerStorage";
 // Botón "Empezar / Continuar leyendo". El progreso vive en localStorage, así
 // que en el servidor y en la primera pintura del cliente se muestra
 // "Empezar a leer" y solo después de montar se cambia (sin errores de hidratación).
-export default function ContinueReading({ novelId, total }) {
+// indexes: índices reales (de la URL) de los capítulos publicados.
+export default function ContinueReading({ novelId, indexes = [] }) {
   const [saved, setSaved] = useState(null);
+  const key = indexes.join(",");
 
   useEffect(() => {
     const p = loadProgress(novelId);
-    if (p && p.index < total) setSaved(p);
-  }, [novelId, total]);
+    if (p && key.split(",").map(Number).includes(p.index)) setSaved(p);
+  }, [novelId, key]);
 
-  if (!total) return null;
+  if (!indexes.length) return null;
 
   const style = {
     display: "inline-flex",
@@ -36,7 +38,7 @@ export default function ContinueReading({ novelId, total }) {
 
   if (!saved) {
     return (
-      <Link href={chapterHref(novelId, 0)} style={style}>
+      <Link href={chapterHref(novelId, indexes[0])} style={style}>
         📖 Empezar a leer
       </Link>
     );

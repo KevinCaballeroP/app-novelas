@@ -46,6 +46,8 @@ const isTypingTarget = (el) =>
 
 export default function Reader({ data }) {
   const { novel, index, total, chapter, prev, next } = data;
+  // index = posición real en la URL (estable); position = orden entre los publicados.
+  const position = data.position ?? index + 1;
   const novelId = novel._id;
   const router = useRouter();
 
@@ -259,7 +261,7 @@ export default function Reader({ data }) {
               {novel.title}
             </Link>
             <span className="rd-toolbar-sub">
-              {index + 1} / {total} · {percent}%
+              {position} / {total} · {percent}%
             </span>
           </div>
 
@@ -316,7 +318,7 @@ export default function Reader({ data }) {
             {/* Posición en la lista; no se usa "Capítulo N" porque el título
                 almacenado puede tener su propia numeración. */}
             <p className="rd-kicker">
-              {index + 1} / {total}
+              {position} / {total}
             </p>
             <h1 className="reader-title">{chapter.title}</h1>
 

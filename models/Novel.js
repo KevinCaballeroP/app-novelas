@@ -3,6 +3,15 @@ import mongoose from "mongoose";
 const ChapterSchema = new mongoose.Schema({
   title: String,
   content: String,
+  // Campos OPCIONALES (importación M1). Los capítulos existentes no los tienen y
+  // se consideran publicados. Sin valores por defecto: no se escribe nada en
+  // documentos antiguos.
+  status: { type: String, enum: ["draft", "published"] },
+  kind: { type: String, enum: ["chapter", "prologue", "epilogue", "interlude", "special", "extra"] },
+  number: { type: Number },
+  contentHash: { type: String },
+  importId: { type: mongoose.Schema.Types.ObjectId },
+  importedAt: { type: Date },
 });
 
 const NovelSchema = new mongoose.Schema(

@@ -2,7 +2,7 @@ import { connectToDB } from "@/lib/mongodb";
 import { Novel } from "@/models/Novel";
 import User from "@/models/User";
 import { NextResponse } from "next/server";
-import { isValidNovelId } from "@/lib/novelQueries";
+import { isValidNovelId, withPublicChapters } from "@/lib/novelQueries";
 import { withPublicAuthor } from "@/lib/authorNames";
 import { withAuth } from "@/lib/auth/guard";
 import { deleteNovel, updateNovel } from "@/lib/novelMutations";
@@ -20,7 +20,7 @@ export async function GET(req, ctx) {
     if (!novel) {
       return NextResponse.json({ error: "Novela no encontrada" }, { status: 404 });
     }
-    return NextResponse.json(await withPublicAuthor(User, novel));
+    return NextResponse.json(await withPublicAuthor(User, withPublicChapters(novel)));
   } catch (error) {
     return internalError(error, newRequestId(), "GET /api/novels/[id]");
   }

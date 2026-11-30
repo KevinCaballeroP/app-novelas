@@ -2,7 +2,7 @@ import { connectToDB } from "@/lib/mongodb";
 import { Novel } from "@/models/Novel";
 import User from "@/models/User";
 import { NextResponse } from "next/server";
-import { getNovelSummaries } from "@/lib/novelQueries";
+import { getNovelSummaries, withPublicChapters } from "@/lib/novelQueries";
 import { withPublicAuthors } from "@/lib/authorNames";
 import { withAuth } from "@/lib/auth/guard";
 import { createNovel } from "@/lib/novelMutations";
@@ -21,7 +21,7 @@ export async function GET(req) {
       return NextResponse.json(out, { status });
     }
 
-    const novels = await Novel.find().lean();
+    const novels = (await Novel.find().lean()).map(withPublicChapters);
     return NextResponse.json(await withPublicAuthors(User, novels));
   } catch (error) {
     return internalError(error, newRequestId(), "GET /api/novels");

@@ -14,7 +14,9 @@
     "dev:test": "node scripts/dev-test-server.mjs",
     "test:integration": "node scripts/integration-auth.mjs",
     "accounts": "node scripts/accounts.mjs",
-    "migrate:auth": "node scripts/migrations/2026-11-auth-collections.mjs"
+    "migrate:auth": "node scripts/migrations/2026-11-auth-collections.mjs",
+    "test:integration-import": "node scripts/integration-import.mjs",
+    "migrate:imports": "node scripts/migrations/2026-12-imports.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
